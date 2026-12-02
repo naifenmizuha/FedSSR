@@ -72,11 +72,11 @@ class Trainer:
     def get_weight(self):
         return self.flat(self.model.state_dict())
 
-    def test(self, dataloader=None):
+    def test(self, dataloader=None, *, include_top5=False):
         self.model.eval()
         criterion = nn.CrossEntropyLoss().to(self.device)
 
-        loss, acc = 0, 0
+        loss, acc, top5, total = 0, 0, 0, 0
 
         with torch.no_grad():
             dataloader = dataloader or self.test_loader
@@ -86,9 +86,15 @@ class Trainer:
                 pred = self.model(x)
                 loss += criterion(pred, y).item()
                 acc += (pred.argmax(1) == y).type(torch.float).sum().item()
+                if include_top5:
+                    top = pred.topk(min(5, pred.shape[1]), dim=1).indices
+                    top5 += (top == y[:, None]).any(dim=1).sum().item()
+                total += len(y)
 
-        loss /= len(self.test_loader)
-        acc /= len(self.test_loader.dataset)
+        loss /= len(dataloader)
+        acc /= total
+        if include_top5:
+            return loss, acc, top5 / total
         return loss, acc
 
     @staticmethod
@@ -103,6 +109,7 @@ class Trainer:
     def unflat(self, x: torch.Tensor, shapes: StateTemplate) -> StateDict:
         state = {}
         start_idx = 0
+        current_state = self.model.state_dict()
 
         for key, shape in shapes.items():
             # print(f"key: {key}, shape: {shape}")
@@ -112,5 +119,8 @@ class Trainer:
                 slice = x[start_idx : start_idx + size].reshape(shape).to(self.device)
                 state[key] = slice
                 start_idx += size
+            else:
+                # flat() excludes scalar buffers, including BatchNorm counters.
+                state[key] = current_state[key].detach().clone()
 
         return state

@@ -26,6 +26,10 @@ class _CIFAR100Wrapper(Dataset):
         img, label = self.cifar100[index]
         return img, label
 
+    @property
+    def targets(self):
+        return self.cifar100.targets
+
     def __len__(self):
         return len(self.cifar100)
 
