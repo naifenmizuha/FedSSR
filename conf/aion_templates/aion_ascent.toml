@@ -1,0 +1,37 @@
+# Aion counterpart to conf/template/ascent.toml.
+# task
+model = 'resnet'
+dataset = 'cifar100'
+clean_data = 0
+method = 'baseline'
+split = 'iid'
+dir_alpha = nan
+
+# system
+n_client = 20
+m_client = 5
+n_server = 1
+m_server = 0
+n_round = 250
+
+# training
+n_epoch = 5
+learning_rate = 0.1
+device = 'cuda:0'
+datapath = '/data'
+batch_size = 128
+num_workers = 2
+
+# security
+attack = 'ascent'
+aggregation = 'aion'
+selection_fraction = 1.0
+
+score_types = ['cos', 'mag']
+
+# Initial simulation scales for CIFAR-100 / ResNet.
+aion_initial_bound = 600000.0
+aion_initial_linf = 1000.0
+aion_beta = 0.2
+aion_hmax = 2147483647
+aion_decimal_places = 6

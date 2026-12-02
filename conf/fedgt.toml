@@ -1,0 +1,33 @@
+# TIFS 2025 FedGT-n_hat_m, local plaintext aggregation simulation.
+# Run: uv run python -m src.main -c conf/fedgt.toml
+# Compare FedAvg/FedGT: uv run python fedgt_compare.py
+# Practical CIFAR-10/CNN + ascent example, NOT the paper's full benchmark.
+model = 'cnn'
+dataset = 'cifar10'
+method = 'baseline'
+split = 'iid'
+clean_data = 100
+seed = 42
+
+n_client = 15
+m_client = 3
+n_server = 1
+m_server = 0
+n_round = 20
+n_epoch = 1
+learning_rate = 0.05
+# CPU default works without CUDA. Override with --device cuda:0 on a GPU host.
+device = 'cuda:0'
+# Existing CIFAR-10 data on this machine. Override with --datapath elsewhere.
+datapath = '/data'
+batch_size = 128
+num_workers = 0
+
+attack = 'ascent'
+aggregation = 'fedgt'
+selection_fraction = 1.0
+
+# 1-based: test once in round 5, then retain the decoded benign clients.
+fedgt_test_round = 5
+fedgt_crossover = 0.05
+fedgt_silhouette_threshold = 0.6

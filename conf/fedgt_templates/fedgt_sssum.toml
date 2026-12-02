@@ -1,0 +1,27 @@
+# Adapted from conf/template/sssum.toml.
+# FedGT BCH: 15 clients, 1 honest server, 100 held-out validation samples.
+# Original attack count (5) and training hyperparameters are preserved.
+model = "resnet"
+dataset = "cifar100"
+clean_data = 100
+method = "baseline"
+split = "iid"
+dir_alpha = nan
+n_client = 15
+m_client = 5
+n_server = 1
+m_server = 0
+n_round = 250
+n_epoch = 5
+learning_rate = 0.1
+device = "cuda:0"
+datapath = "/data"
+batch_size = 128
+num_workers = 2
+attack = "ss-sum"
+aggregation = "fedgt"
+selection_fraction = 1.0
+score_types = [ "cos", "dist", "sgn",]
+fedgt_test_round = 5
+fedgt_crossover = 0.05
+fedgt_silhouette_threshold = 0.6

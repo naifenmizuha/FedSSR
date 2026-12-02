@@ -1,5 +1,11 @@
 from ..training import Trainer, fetch_dataset, fetch_datasplitter, fetch_model
 from .classic import ClassicFLHandler
+from .fedgt import FedGTHandler
+from ..aggregation import fedgt_design
+from .aion import AionHandler, validate_aion_config
+import random
+import numpy as np
+import torch
 from .fedssr import FedSSRHandler
 from .bsrfl import BSRFLHandler
 from .rflpa import RFLPAHandler
@@ -37,9 +43,20 @@ class ExperimentConfig:
     dir_alpha: float | None = None
     score_types: list[str] | None = None
     clean_data: bool = False
+    random_root: bool = False
     consistent_temperature: bool = False
     no_regression: bool = False
     fixed_sample_ratio: bool = False
+    seed: int | None = None
+    fedgt_test_round: int = 5
+    fedgt_shuffle_assignment: bool = False
+    fedgt_crossover: float = 0.05
+    fedgt_silhouette_threshold: float = 0.6
+    aion_initial_bound: float = 10.0
+    aion_initial_linf: float = 0.01
+    aion_beta: float = 0.2
+    aion_hmax: int = 2**31 - 1
+    aion_decimal_places: int = 6
 
 
 class Experiment:
@@ -50,6 +67,26 @@ class Experiment:
         Args:
             config (ExperimentConfig): The configuration object for the experiment.
         """
+        if config.aggregation == "aion":
+            validate_aion_config(config)
+        if config.aggregation == "fedgt":
+            if config.method != "baseline" or config.n_server != 1 or config.m_server != 0:
+                raise ValueError("FedGT requires method=baseline and one honest server")
+            fedgt_design(config.n_client)
+            if config.clean_data <= 0:
+                raise ValueError("FedGT requires clean_data > 0 for held-out validation")
+            if not 1 <= config.fedgt_test_round <= config.n_round:
+                raise ValueError("fedgt_test_round is 1-based and must be within n_round")
+            if not 0 < config.fedgt_crossover < 0.5:
+                raise ValueError("fedgt_crossover must be between 0 and 0.5")
+            if not -1 <= config.fedgt_silhouette_threshold <= 1:
+                raise ValueError("fedgt_silhouette_threshold must be in [-1, 1]")
+        if config.seed is not None:
+            random.seed(config.seed)
+            np.random.seed(config.seed)
+            torch.manual_seed(config.seed)
+            if torch.cuda.is_available():
+                torch.cuda.manual_seed_all(config.seed)
         train_set, self.test_set = fetch_dataset(config.datapath, config.dataset)
 
  
@@ -59,7 +96,7 @@ class Experiment:
             
         self.root_subset, self.train_subsets = fetch_datasplitter(
             train_set, config.split, config.n_client, config.clean_data, alpha=config.dir_alpha
-        ).split()
+        ).split(random_root=config.random_root)
 
 
         self.n_epoch = config.n_epoch
@@ -92,7 +129,11 @@ class Experiment:
         self.reset(config)
 
         # Instantiate the correct handler
-        if config.method == "baseline":
+        if config.aggregation == "aion":
+            self.handler = AionHandler(self)
+        elif config.aggregation == "fedgt":
+            self.handler = FedGTHandler(self)
+        elif config.method == "baseline":
             self.handler = ClassicFLHandler(self)
         elif config.method == "ours":
             self.handler = FedSSRHandler(self)

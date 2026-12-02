@@ -6,7 +6,9 @@ dist/
 wheels/
 log/
 *.egg-info
-conf/
+conf/*
+!conf/fedgt.toml
+!conf/aion.toml
 output/
 plot/
 fig/
@@ -15,3 +17,7 @@ fig/
 
 # data
 *.parquet
+!conf/fedgt_templates/
+!conf/fedgt_templates/*.toml
+!conf/aion_templates/
+!conf/aion_templates/*.toml

@@ -22,7 +22,7 @@ class DataSplitter(ABC):
         """Helper to get targets from a dataset, handling Subset objects."""
         if isinstance(dataset, Subset):
             # If it's a subset, get targets from the original dataset using the subset's indices
-            return np.array(self.original_dataset.targets)[dataset.indices]
+            return self._get_targets(dataset.dataset)[dataset.indices]
         try:
             return np.array(dataset.targets)
         except AttributeError:
@@ -83,7 +83,7 @@ class DataSplitter(ABC):
         print([(i, len(subsets[i])) for i in range(len(subsets))])
         return subsets
     
-    def split(self):
+    def split(self, *, random_root=False):
         """
         Main splitting method.
         Returns:
@@ -91,7 +91,12 @@ class DataSplitter(ABC):
             - client_subsets if root_data_size == 0
         """
         # 1. Create root set if requested, which populates self.root_indices and self.client_pool_indices
-        self._create_root_set()
+        if random_root and self.root_data_size > 0:
+            indices = np.random.permutation(len(self.original_dataset))
+            self.root_indices = indices[:self.root_data_size].tolist()
+            self.client_pool_indices = indices[self.root_data_size:].tolist()
+        else:
+            self._create_root_set()
 
         # 2. Prepare the dataset for the client splitting logic
         self.dataset_for_splitting = Subset(self.original_dataset, self.client_pool_indices)
